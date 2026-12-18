@@ -1,0 +1,21 @@
+{
+  "help": "I report the Jelly Poll standings.\n/top3 shows the top 3\n/top10 shows the top 10\n/top N shows the top N (up to {max})\n/polls lists the polls\n/chatid shows this chat's id\nAdd part of a poll's name to pick another poll, for example /top3 friday",
+  "noPolls": "There are no polls yet.",
+  "pollNotFound": "No poll matches \"{query}\". Send /polls to see them.",
+  "hidden": "The standings of \"{title}\" stay hidden until the poll closes.",
+  "noVotes": "Nobody has voted in \"{title}\" yet.",
+  "header": "Top {count} of {title}",
+  "statusOpen": "open",
+  "statusClosed": "closed",
+  "voters": "voters: {count}",
+  "points": "{points} pts",
+  "pollsHeader": "Polls",
+  "defaultMark": "default",
+  "chatNotAllowed": "This chat can't use the bot yet. Ask whoever runs the bot to add chat id {chatId} to ALLOWED_CHAT_IDS.",
+  "chatId": "This chat's id is {chatId}.",
+  "unavailable": "I can't reach the Jellyfin server right now. Try again in a minute.",
+  "cmdTop3": "Top 3 of the poll",
+  "cmdTop10": "Top 10 of the poll",
+  "cmdPolls": "List the polls",
+  "cmdHelp": "How to use the bot"
+}

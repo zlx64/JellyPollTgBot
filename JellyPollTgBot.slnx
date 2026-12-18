@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/JellyPollTgBot/JellyPollTgBot.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/JellyPollTgBot.Tests/JellyPollTgBot.Tests.csproj" />
+  </Folder>
+</Solution>
