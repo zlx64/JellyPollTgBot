@@ -13,7 +13,9 @@ public sealed record TelegramMessage(
     [property: JsonPropertyName("message_id")] long MessageId,
     [property: JsonPropertyName("chat")] TelegramChat Chat,
     [property: JsonPropertyName("text")] string? Text,
-    [property: JsonPropertyName("from")] TelegramUser? From = null);
+    [property: JsonPropertyName("from")] TelegramUser? From = null,
+    [property: JsonPropertyName("reply_to_message")] TelegramMessage? ReplyToMessage = null,
+    [property: JsonPropertyName("new_chat_members")] IReadOnlyList<TelegramUser>? NewChatMembers = null);
 
 public sealed record TelegramChat(
     [property: JsonPropertyName("id")] long Id,

@@ -19,6 +19,7 @@ public sealed class BotWorker : BackgroundService
     private readonly TimeSpan _errorDelay;
 
     private string? _botUsername;
+    private long _botId;
     private bool _started;
     private long _offset;
 
@@ -82,6 +83,7 @@ public sealed class BotWorker : BackgroundService
         {
             var me = await _api.GetMeAsync(token, cancellationToken).ConfigureAwait(false);
             _botUsername = me.Username;
+            _botId = me.Id;
             _started = true;
             _logger.LogInformation("Telegram bot started as @{Username}", me.Username);
             try
@@ -109,7 +111,7 @@ public sealed class BotWorker : BackgroundService
             string? reply;
             try
             {
-                reply = await _handler.HandleAsync(message.Chat.Id, message.Text, _botUsername, message.From?.LanguageCode, cancellationToken).ConfigureAwait(false);
+                reply = await _handler.HandleAsync(message.Chat.Id, message.Text, _botUsername, message.From?.LanguageCode, cancellationToken, IsTalkingToBot(message)).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
@@ -131,5 +133,25 @@ public sealed class BotWorker : BackgroundService
                 _logger.LogWarning("Could not reply in chat {ChatId}: {Error}", message.Chat.Id, ex.Message);
             }
         }
+    }
+
+    /// <summary>
+    /// True when the message is meant for the bot: any private chat, a mention of @bot,
+    /// a reply to one of the bot's messages, or the bot being added to a group.
+    /// </summary>
+    internal bool IsTalkingToBot(TelegramMessage message)
+    {
+        if (string.Equals(message.Chat.Type, "private", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (_botId != 0 && (message.ReplyToMessage?.From?.Id == _botId || message.NewChatMembers?.Any(u => u.Id == _botId) == true))
+        {
+            return true;
+        }
+
+        return !string.IsNullOrEmpty(_botUsername)
+            && message.Text?.Contains("@" + _botUsername, StringComparison.OrdinalIgnoreCase) == true;
     }
 }

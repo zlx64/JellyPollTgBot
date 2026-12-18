@@ -11,9 +11,48 @@ public class CommandHandlerTests
 
     private static string[] Items(int n) => Enumerable.Range(1, n).Select(i => "Movie " + i).ToArray();
 
-    private Task<string?> Send(string? text, BotOptions? options = null, long chat = Chat, string? lang = null, string? bot = "JellyPollBot")
+    private Task<string?> Send(string? text, BotOptions? options = null, long chat = Chat, string? lang = null, string? bot = "JellyPollBot", bool talking = false)
         => new CommandHandler(_jellyfin, options ?? new BotOptions { Language = "en" })
-            .HandleAsync(chat, text, bot, lang, CancellationToken.None);
+            .HandleAsync(chat, text, bot, lang, CancellationToken.None, talking);
+
+    [Theory]
+    [InlineData("hi there")]
+    [InlineData("@JellyPollBot what can you do?")]
+    [InlineData(null)]
+    [InlineData("/whatever")]
+    public async Task TalkingToTheBot_WithoutAKnownCommand_ShowsTheCommandList(string? text)
+    {
+        var reply = (await Send(text, talking: true))!;
+
+        Assert.Contains("/top3", reply);
+        Assert.Contains("/top10", reply);
+        Assert.Contains("/polls", reply);
+    }
+
+    [Fact]
+    public async Task UnknownCommand_AddressedToThisBot_ShowsTheCommandList()
+    {
+        var reply = (await Send("/whatever@JellyPollBot"))!;
+
+        Assert.Contains("/top10", reply);
+    }
+
+    [Theory]
+    [InlineData("just chatting")]
+    [InlineData("/whatever")]
+    [InlineData("/whatever@OtherBot")]
+    public async Task GroupMessages_NotMeantForTheBot_StaySilent(string text)
+    {
+        Assert.Null(await Send(text));
+    }
+
+    [Fact]
+    public async Task TalkingToTheBot_InAChatThatIsNotAllowed_SaysSo()
+    {
+        var reply = (await Send("hello", new BotOptions { Language = "en", AllowedChatIds = BotOptions.ParseChatIds("42") }, talking: true))!;
+
+        Assert.Contains("ALLOWED_CHAT_IDS", reply);
+    }
 
     [Fact]
     public async Task Top3_ListsFirstThreeWithMedals()

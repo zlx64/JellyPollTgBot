@@ -30,7 +30,15 @@ docker run -d --name jellypoll-tg-bot --restart unless-stopped \
   ghcr.io/zlx64/jellypolltgbot:latest
 ```
 
-Or copy [docker-compose.example.yml](docker-compose.example.yml). If Jellyfin runs in Docker too, put both on the same network and use its container name in `JELLYFIN_URL`.
+Or use [docker-compose.yml](docker-compose.yml) with a `.env` file next to it:
+
+```env
+JELLY_POLL_TG_BOT=123456:ABC...
+JELLY_POLL_API_KEY=jp_...
+JELLYFIN_URL=http://jellyfin:8096
+```
+
+The compose file passes these to the bot as `TELEGRAM_BOT_TOKEN`, `JELLYPOLL_API_KEY` and `JELLYFIN_URL`, and refuses to start if the token or key is missing. It joins the existing Docker network Jellyfin is on (`JELLYFIN_NETWORK`, default `caddy_gateway`), so `http://jellyfin:8096` reaches the Jellyfin container by name. If Jellyfin runs in Docker too, put both on the same network and use its container name in `JELLYFIN_URL`.
 
 ## Settings
 
@@ -59,6 +67,8 @@ Setting `ALLOWED_CHAT_IDS` is recommended: without it, anyone who finds the bot 
 | `/help` | the list of commands |
 
 Add part of a poll's name to ask about another poll: `/top3 friday`, `/top 5 kids`.
+
+When someone talks to the bot without a known command, it answers with the list of commands. That covers a private chat, a mention of `@YourBotName`, a reply to one of its messages, an unknown `/command@YourBotName`, and the bot being added to a group. Other group chatter is ignored.
 
 In groups, Telegram's privacy mode (on by default) always delivers commands picked from the bot's menu or typed as `/top3@YourBotName`. A bare `/top3` may not reach the bot when several bots are in the group; turn privacy mode off with BotFather's `/setprivacy` if that matters to you.
 

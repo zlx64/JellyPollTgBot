@@ -35,14 +35,17 @@ public sealed class CommandHandler
     ];
 
     /// <summary>
-    /// Returns the reply for a message, or null when the bot should stay silent
-    /// (not a command, an unknown command, or a command addressed to another bot).
+    /// Returns the reply for a message, or null when the bot should stay silent.
+    /// A message that talks to the bot (<paramref name="talkingToBot"/>: a private chat, a mention,
+    /// a reply to the bot, or the bot joining a group) but holds no known command gets the command list.
+    /// Other plain messages, and unknown commands in a group, are left alone: they may be meant for people or other bots.
     /// </summary>
-    public async Task<string?> HandleAsync(long chatId, string? text, string? botUsername, string? senderLanguage, CancellationToken cancellationToken)
+    public async Task<string?> HandleAsync(long chatId, string? text, string? botUsername, string? senderLanguage, CancellationToken cancellationToken, bool talkingToBot = false)
     {
+        var lang = Texts.ResolveLanguage(_options.Language, senderLanguage);
         if (string.IsNullOrWhiteSpace(text) || text.TrimStart()[0] != '/')
         {
-            return null;
+            return talkingToBot ? Help(lang, chatId) : null;
         }
 
         var trimmed = text.Trim();
@@ -60,9 +63,10 @@ public sealed class CommandHandler
             {
                 return null;
             }
+
+            talkingToBot = true;
         }
 
-        var lang = Texts.ResolveLanguage(_options.Language, senderLanguage);
         var command = head.ToLowerInvariant();
         int? top = command switch
         {
@@ -74,7 +78,8 @@ public sealed class CommandHandler
 
         if (top is null && command is not ("start" or "help" or "polls" or "chatid"))
         {
-            return null;
+            // An unknown command meant for this bot gets the command list.
+            return talkingToBot ? Help(lang, chatId) : null;
         }
 
         // /chatid always answers: it is how you find the id to allow.
@@ -83,14 +88,14 @@ public sealed class CommandHandler
             return Escape(Texts.Get(lang, "chatId", ("chatId", chatId)));
         }
 
-        if (_options.AllowedChatIds.Count > 0 && !_options.AllowedChatIds.Contains(chatId))
-        {
-            return Escape(Texts.Get(lang, "chatNotAllowed", ("chatId", chatId)));
-        }
-
         if (command is "start" or "help")
         {
-            return Escape(Texts.Get(lang, "help", ("max", MaxTop)));
+            return Help(lang, chatId);
+        }
+
+        if (!IsAllowed(chatId))
+        {
+            return Escape(Texts.Get(lang, "chatNotAllowed", ("chatId", chatId)));
         }
 
         try
@@ -200,6 +205,14 @@ public sealed class CommandHandler
 
         return sb.ToString().TrimEnd();
     }
+
+    private bool IsAllowed(long chatId)
+        => _options.AllowedChatIds.Count == 0 || _options.AllowedChatIds.Contains(chatId);
+
+    private string Help(string lang, long chatId)
+        => IsAllowed(chatId)
+            ? Escape(Texts.Get(lang, "help", ("max", MaxTop)))
+            : Escape(Texts.Get(lang, "chatNotAllowed", ("chatId", chatId)));
 
     private static string StatusText(string lang, PollInfo poll)
         => Texts.Get(lang, poll.IsOpen ? "statusOpen" : "statusClosed");

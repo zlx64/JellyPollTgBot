@@ -18,6 +18,43 @@ public class BotWorkerTests
         return new BotWorker(api, new CommandHandler(jellyfin, options), options, NullLogger<BotWorker>.Instance, TimeSpan.FromMilliseconds(1));
     }
 
+    public static TheoryData<string, TelegramMessage> TalkingToBot => new()
+    {
+        { "private chat", new TelegramMessage(1, new TelegramChat(42, "private"), "hello") },
+        { "mention", new TelegramMessage(1, new TelegramChat(Chat, "group"), "hey @jellypollbot") },
+        { "reply to the bot", new TelegramMessage(1, new TelegramChat(Chat, "group"), "and now?", ReplyToMessage: new TelegramMessage(0, new TelegramChat(Chat, "group"), "...", new TelegramUser(1, "JellyPollBot"))) },
+        { "added to a group", new TelegramMessage(1, new TelegramChat(Chat, "supergroup"), null, NewChatMembers: [new TelegramUser(1, "JellyPollBot")]) },
+    };
+
+    [Theory]
+    [MemberData(nameof(TalkingToBot))]
+    public async Task MessagesMeantForTheBot_GetTheCommandList(string why, TelegramMessage message)
+    {
+        var api = new FakeTelegramApi();
+        api.Batches.Enqueue(new[] { new TelegramUpdate(1, message) });
+
+        await Worker(api, new FakeJellyPoll()).RunOnceAsync(CancellationToken.None);
+
+        var sent = Assert.Single(api.Sent);
+        Assert.True(sent.Html.Contains("/top10", StringComparison.Ordinal), why);
+    }
+
+    [Fact]
+    public async Task GroupChatter_AndRepliesToOtherPeople_AreIgnored()
+    {
+        var api = new FakeTelegramApi();
+        api.Batches.Enqueue(new[]
+        {
+            Update(1, "just chatting"),
+            new TelegramUpdate(2, new TelegramMessage(20, new TelegramChat(Chat, "group"), "lol", ReplyToMessage: new TelegramMessage(0, new TelegramChat(Chat, "group"), "x", new TelegramUser(99, "someone")))),
+            new TelegramUpdate(3, new TelegramMessage(30, new TelegramChat(Chat, "group"), null, NewChatMembers: [new TelegramUser(99, "someone")])),
+        });
+
+        await Worker(api, new FakeJellyPoll()).RunOnceAsync(CancellationToken.None);
+
+        Assert.Empty(api.Sent);
+    }
+
     [Fact]
     public async Task AnswersCommands_InReplyThread_AndAdvancesOffset()
     {
