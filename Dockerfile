@@ -8,7 +8,7 @@ RUN dotnet restore src/JellyPollTgBot/JellyPollTgBot.csproj -a $TARGETARCH
 COPY src/ src/
 RUN dotnet publish src/JellyPollTgBot/JellyPollTgBot.csproj -c Release -a $TARGETARCH --no-restore -o /app
 
-FROM mcr.microsoft.com/dotnet/runtime:10.0
+FROM mcr.microsoft.com/dotnet/runtime:11.0
 WORKDIR /app
 COPY --from=build /app .
 USER $APP_UID
