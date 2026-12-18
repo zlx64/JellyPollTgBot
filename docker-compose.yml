@@ -2,6 +2,7 @@
 #   JELLY_POLL_TG_BOT    Telegram bot token from @BotFather
 #   JELLY_POLL_API_KEY   Dashboard → Plugins → Jelly Polls → API key
 #   JELLYFIN_URL         Jellyfin as seen from this container (default http://jellyfin:8096)
+#   JELLYFIN_PUBLIC_URL  optional: address people open Jellyfin at; movies in /top link there
 #   JELLYFIN_NETWORK     existing Docker network that Jellyfin is on (default caddy_gateway)
 #   ALLOWED_CHAT_IDS, POLL_ID, BOT_LANGUAGE   optional, see README
 # Then: docker compose up -d
@@ -14,6 +15,7 @@ services:
       TELEGRAM_BOT_TOKEN: ${JELLY_POLL_TG_BOT:?set JELLY_POLL_TG_BOT to the token from @BotFather}
       JELLYPOLL_API_KEY: ${JELLY_POLL_API_KEY:?set JELLY_POLL_API_KEY to the key from the Jelly Polls plugin settings}
       JELLYFIN_URL: ${JELLYFIN_URL:-http://jellyfin:8096}
+      JELLYFIN_PUBLIC_URL: ${JELLYFIN_PUBLIC_URL:-}
       ALLOWED_CHAT_IDS: ${ALLOWED_CHAT_IDS:-}
       POLL_ID: ${POLL_ID:-}
       BOT_LANGUAGE: ${BOT_LANGUAGE:-}

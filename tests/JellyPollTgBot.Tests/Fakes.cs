@@ -12,11 +12,14 @@ public sealed class FakeJellyPoll : IJellyPollClient
     public bool Down { get; set; }
 
     /// <summary>Adds a poll whose items are ranked in the given order (one voter).</summary>
+    /// <summary>A stable fake library id per title.</summary>
+    public static Guid ItemGuid(string name) => new(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(name)));
+
     public PollInfo Add(string title, string createdAt, bool open, params string[] items)
     {
         var poll = new PollInfo(Guid.NewGuid().ToString(), title, open ? "open" : "closed", createdAt, open ? null : createdAt, items.Length, items.Length > 0 ? 1 : 0);
         Polls.Add(poll);
-        var rows = items.Select((name, i) => new StandingRow(i + 1, name, 2000 + i, "Movie", items.Length - 1 - i, i == 0 ? 1 : 0)).ToList();
+        var rows = items.Select((name, i) => new StandingRow(i + 1, name, 2000 + i, "Movie", items.Length - 1 - i, i == 0 ? 1 : 0, ItemGuid(name).ToString())).ToList();
         Standings[poll.Id] = new PollStandings(poll, false, rows);
         return poll;
     }

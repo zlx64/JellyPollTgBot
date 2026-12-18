@@ -45,4 +45,16 @@ public class BotOptionsTests
     [InlineData("junk, -100500", new long[] { -100500 })]
     public void ParseChatIds(string input, long[] expected)
         => Assert.Equal(expected, BotOptions.ParseChatIds(input).Order());
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("https://jelly.example.com", true)]
+    [InlineData("jelly.example.com", false)]
+    [InlineData("ftp://jelly.example.com", false)]
+    public void PublicUrl_IsOptionalButMustBeHttp(string url, bool valid)
+    {
+        var options = new BotOptions { TelegramBotToken = "t", JellyfinUrl = "http://jellyfin:8096", JellyPollApiKey = "k", JellyfinPublicUrl = url };
+
+        Assert.Equal(valid, options.Validate().Count == 0);
+    }
 }

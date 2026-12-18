@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using JellyPollTgBot.Bot;
 using Xunit;
 
@@ -67,6 +68,39 @@ public class CommandHandlerTests
         Assert.Contains("🥉 Movie 3", reply);
         Assert.DoesNotContain("Movie 4", reply);
         Assert.Contains("open · voters: 1", reply);
+    }
+
+    [Fact]
+    public async Task Top3_WithPublicUrl_LinksEachMovieToJellyfin()
+    {
+        _jellyfin.Add("Friday", "2026-12-01T10:00:00Z", true, Items(5));
+        var options = new BotOptions { Language = "en", JellyfinPublicUrl = "https://jelly.example.com/" };
+
+        var reply = (await Send("/top3", options))!;
+
+        var id = FakeJellyPoll.ItemGuid("Movie 1").ToString("N");
+        Assert.Contains($"🥇 <a href=\"https://jelly.example.com/web/#/details?id={id}\">Movie 1</a> (2000)", reply);
+        Assert.Contains("details?id=" + FakeJellyPoll.ItemGuid("Movie 3").ToString("N"), reply);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Top3_WithoutPublicUrl_PlainTitles(string? publicUrl)
+    {
+        _jellyfin.Add("Friday", "2026-12-01T10:00:00Z", true, Items(3));
+        var values = new Dictionary<string, string?> { ["BOT_LANGUAGE"] = "en" };
+        if (publicUrl is not null)
+        {
+            values["JELLYFIN_PUBLIC_URL"] = publicUrl;
+        }
+
+        var options = BotOptions.FromConfiguration(new ConfigurationBuilder().AddInMemoryCollection(values).Build());
+        var reply = (await Send("/top3", options))!;
+
+        Assert.DoesNotContain("<a ", reply);
+        Assert.Contains("🥇 Movie 1 (2000)", reply);
     }
 
     [Fact]

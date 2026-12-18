@@ -19,7 +19,8 @@ public sealed record PollInfo(
 
 public sealed record PollList(IReadOnlyList<PollInfo> Polls, bool ShowLiveStandings);
 
-public sealed record StandingRow(int Position, string Name, int? Year, string ItemType, long Points, int FirstPlaceCount);
+/// <summary>ItemId is the Jellyfin library item id; older plugin versions don't send it.</summary>
+public sealed record StandingRow(int Position, string Name, int? Year, string ItemType, long Points, int FirstPlaceCount, string? ItemId = null);
 
 /// <summary>
 /// Standings from GET /JellyPoll/Integration/Polls/{id}/Standings. The plugin enforces

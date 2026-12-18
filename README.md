@@ -36,6 +36,7 @@ Or use [docker-compose.yml](docker-compose.yml) with a `.env` file next to it:
 JELLY_POLL_TG_BOT=123456:ABC...
 JELLY_POLL_API_KEY=jp_...
 JELLYFIN_URL=http://jellyfin:8096
+JELLYFIN_PUBLIC_URL=https://jelly.example.com
 ```
 
 The compose file passes these to the bot as `TELEGRAM_BOT_TOKEN`, `JELLYPOLL_API_KEY` and `JELLYFIN_URL`, and refuses to start if the token or key is missing. It joins the existing Docker network Jellyfin is on (`JELLYFIN_NETWORK`, default `caddy_gateway`), so `http://jellyfin:8096` reaches the Jellyfin container by name. If Jellyfin runs in Docker too, put both on the same network and use its container name in `JELLYFIN_URL`.
@@ -48,6 +49,7 @@ All settings are environment variables.
 |---|---|---|
 | `TELEGRAM_BOT_TOKEN` | yes | token from @BotFather |
 | `JELLYFIN_URL` | yes | Jellyfin's base URL as the bot sees it, e.g. `http://jellyfin:8096` |
+| `JELLYFIN_PUBLIC_URL` | no | the address people open Jellyfin at, e.g. `https://jelly.example.com`. Each movie in `/top3` and `/top10` then links to its page there. Needs a JellyPoll version newer than 1.0.3 (older ones send no item ids, so titles stay plain). |
 | `JELLYPOLL_API_KEY` | yes | JellyPoll API key from the plugin's settings page |
 | `ALLOWED_CHAT_IDS` | no | chats that may use the bot, separated by commas. Empty = any chat. Send `/chatid` in a chat to get its id. |
 | `POLL_ID` | no | poll to report on by default. Empty = the newest open poll, or the most recently closed one when none is open. |

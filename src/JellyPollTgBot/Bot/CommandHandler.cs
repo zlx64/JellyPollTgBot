@@ -164,7 +164,17 @@ public sealed class CommandHandler
         {
             var row = rows[i];
             var place = i switch { 0 => "🥇", 1 => "🥈", 2 => "🥉", _ => (i + 1).ToString(CultureInfo.InvariantCulture) + "." };
-            sb.Append(place).Append(' ').Append(Escape(row.Name));
+            sb.Append(place).Append(' ');
+            var link = ItemLink(row.ItemId);
+            if (link is null)
+            {
+                sb.Append(Escape(row.Name));
+            }
+            else
+            {
+                sb.Append("<a href=\"").Append(EscapeAttribute(link)).Append("\">").Append(Escape(row.Name)).Append("</a>");
+            }
+
             if (row.Year is { } year)
             {
                 sb.Append(" (").Append(year.ToString(CultureInfo.InvariantCulture)).Append(')');
@@ -205,6 +215,19 @@ public sealed class CommandHandler
 
         return sb.ToString().TrimEnd();
     }
+
+    /// <summary>The item's page in the public Jellyfin web client, or null without JELLYFIN_PUBLIC_URL or an item id.</summary>
+    internal string? ItemLink(string? itemId)
+    {
+        if (_options.JellyfinPublicUrl.Length == 0 || !Guid.TryParse(itemId, out var id))
+        {
+            return null;
+        }
+
+        return _options.JellyfinPublicUrl.TrimEnd('/') + "/web/#/details?id=" + id.ToString("N", CultureInfo.InvariantCulture);
+    }
+
+    private static string EscapeAttribute(string text) => Escape(text).Replace("\"", "&quot;", StringComparison.Ordinal);
 
     private bool IsAllowed(long chatId)
         => _options.AllowedChatIds.Count == 0 || _options.AllowedChatIds.Contains(chatId);
